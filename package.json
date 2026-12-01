@@ -1,0 +1,23 @@
+{
+    "name": "funtap-global-sdk-cocos2x",
+    "version": "4.1.5",
+    "author": "Funtap",
+    "description": "Funtap Global SDK — native Android + iOS cho Cocos Creator 2.4.x. Runtime wrapper + glue + AAR + pod iOS; wire native bằng script (2.4 không có editor extension như 3.8).",
+    "engines": {
+        "cocos-creator": ">=2.4.0 <3.0.0"
+    },
+    "publishConfig": {
+        "registry": "https://packages.funtapglobal.com/"
+    },
+    "files": [
+        "runtime",
+        "native",
+        "config",
+        "tools",
+        "samples",
+        "README.md",
+        "package.json",
+        "fgsdk-signature.json"
+    ]
+}
+

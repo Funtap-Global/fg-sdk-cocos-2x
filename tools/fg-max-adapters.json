@@ -1,0 +1,198 @@
+{
+  "_comment": "MASTER adapter MAX — sinh bởi tools/sync-max-adapters.js từ repo Unity, KHÔNG sửa tay. sync-sdk rải sang 3 package + sinh apps/shared/Generated/MaxAdapters.g.cs. Game chọn adapter ở fgsdk-modules/max-adapters.json ({\"adapters\": [id…]}).",
+  "unity": {
+    "ref": "3763b39",
+    "path": "Assets/MaxSdk/Mediation/<unityDir>/Editor/Dependencies.xml"
+  },
+  "selectionFile": "fgsdk-modules/max-adapters.json",
+  "adapters": [
+    {
+      "id": "facebook",
+      "name": "Meta Audience Network",
+      "group": 1,
+      "unityDir": "Facebook",
+      "android": "com.applovin.mediation:facebook-adapter:[6.21.0.0]",
+      "androidExtra": [],
+      "mavenRepos": [],
+      "iosPod": "AppLovinMediationFacebookAdapter",
+      "iosVersion": "6.21.1.0",
+      "gma": false
+    },
+    {
+      "id": "mintegral",
+      "name": "Mintegral",
+      "group": 1,
+      "unityDir": "Mintegral",
+      "android": "com.applovin.mediation:mintegral-adapter:17.0.91.0",
+      "androidExtra": [
+        "androidx.recyclerview:recyclerview:1.2.1"
+      ],
+      "mavenRepos": [
+        "https://dl-maven-android.mintegral.com/repository/mbridge_android_sdk_oversea"
+      ],
+      "iosPod": "AppLovinMediationMintegralAdapter",
+      "iosVersion": "8.0.8.0.0",
+      "gma": false
+    },
+    {
+      "id": "unityads",
+      "name": "Unity Ads",
+      "group": 1,
+      "unityDir": "UnityAds",
+      "android": "com.applovin.mediation:unityads-adapter:4.17.0.0",
+      "androidExtra": [],
+      "mavenRepos": [],
+      "iosPod": "AppLovinMediationUnityAdsAdapter",
+      "iosVersion": "4.17.0.0",
+      "gma": false
+    },
+    {
+      "id": "fyber",
+      "name": "DT Exchange (Fyber)",
+      "group": 1,
+      "unityDir": "Fyber",
+      "android": "com.applovin.mediation:fyber-adapter:8.4.3.0",
+      "androidExtra": [],
+      "mavenRepos": [],
+      "iosPod": "AppLovinMediationFyberAdapter",
+      "iosVersion": "8.4.5.0",
+      "gma": false
+    },
+    {
+      "id": "vungle",
+      "name": "Liftoff (Vungle)",
+      "group": 1,
+      "unityDir": "Vungle",
+      "android": "com.applovin.mediation:vungle-adapter:7.7.1.0",
+      "androidExtra": [],
+      "mavenRepos": [],
+      "iosPod": "AppLovinMediationVungleAdapter",
+      "iosVersion": "7.7.1.0",
+      "gma": false
+    },
+    {
+      "id": "bytedance",
+      "name": "Pangle (ByteDance)",
+      "group": 1,
+      "unityDir": "ByteDance",
+      "android": "com.applovin.mediation:bytedance-adapter:7.9.1.1.0",
+      "androidExtra": [],
+      "mavenRepos": [
+        "https://artifact.bytedance.com/repository/pangle"
+      ],
+      "iosPod": "AppLovinMediationByteDanceAdapter",
+      "iosVersion": "7.9.0.8.0",
+      "gma": false
+    },
+    {
+      "id": "ironsource",
+      "name": "ironSource",
+      "group": 1,
+      "unityDir": "IronSource",
+      "android": "com.applovin.mediation:ironsource-adapter:9.3.0.0.0",
+      "androidExtra": [],
+      "mavenRepos": [],
+      "iosPod": "AppLovinMediationIronSourceAdapter",
+      "iosVersion": "9.3.0.0.0",
+      "gma": false
+    },
+    {
+      "id": "google",
+      "name": "Google AdMob",
+      "group": 2,
+      "unityDir": "Google",
+      "android": "com.applovin.mediation:google-adapter:[25.0.0.0]",
+      "androidExtra": [],
+      "mavenRepos": [],
+      "iosPod": "AppLovinMediationGoogleAdapter",
+      "iosVersion": "13.1.0.1",
+      "gma": true
+    },
+    {
+      "id": "inmobi",
+      "name": "InMobi",
+      "group": 2,
+      "unityDir": "InMobi",
+      "android": "com.applovin.mediation:inmobi-adapter:11.1.1.0",
+      "androidExtra": [
+        "com.squareup.picasso:picasso:2.71828"
+      ],
+      "mavenRepos": [],
+      "iosPod": "AppLovinMediationInMobiAdapter",
+      "iosVersion": "11.1.1.0",
+      "gma": false,
+      "unityDropped": [
+        {
+          "spec": "com.android.support:recyclerview-v7:28.+",
+          "reason": "support library cũ (project dùng AndroidX; SDK của mạng tự kéo bản AndroidX qua POM)"
+        },
+        {
+          "spec": "com.android.support:customtabs:28.+",
+          "reason": "support library cũ (project dùng AndroidX; SDK của mạng tự kéo bản AndroidX qua POM)"
+        }
+      ]
+    },
+    {
+      "id": "yandex",
+      "name": "Yandex",
+      "group": 2,
+      "unityDir": "Yandex",
+      "android": "com.applovin.mediation:yandex-adapter:7.18.2.0",
+      "androidExtra": [],
+      "mavenRepos": [],
+      "iosPod": "AppLovinMediationYandexAdapter",
+      "iosVersion": "7.18.4.0",
+      "gma": false
+    },
+    {
+      "id": "bigoads",
+      "name": "Bigo Ads",
+      "group": 2,
+      "unityDir": "BigoAds",
+      "android": "com.applovin.mediation:bigoads-adapter:5.7.1.0",
+      "androidExtra": [],
+      "mavenRepos": [],
+      "iosPod": "AppLovinMediationBigoAdsAdapter",
+      "iosVersion": "5.1.0.0",
+      "gma": false
+    },
+    {
+      "id": "googleadmanager",
+      "name": "Google Ad Manager",
+      "group": 2,
+      "unityDir": "GoogleAdManager",
+      "android": "com.applovin.mediation:google-ad-manager-adapter:[25.0.0.0]",
+      "androidExtra": [],
+      "mavenRepos": [],
+      "iosPod": "AppLovinMediationGoogleAdManagerAdapter",
+      "iosVersion": "13.1.0.1",
+      "gma": true
+    },
+    {
+      "id": "bidmachine",
+      "name": "BidMachine",
+      "group": 2,
+      "unityDir": "BidMachine",
+      "android": "com.applovin.mediation:bidmachine-adapter:3.6.0.0",
+      "androidExtra": [],
+      "mavenRepos": [
+        "https://artifactory.bidmachine.io/bidmachine"
+      ],
+      "iosPod": "AppLovinMediationBidMachineAdapter",
+      "iosVersion": "3.6.0.0.0",
+      "gma": false
+    },
+    {
+      "id": "moloco",
+      "name": "Moloco",
+      "group": 2,
+      "unityDir": "Moloco",
+      "android": "com.applovin.mediation:moloco-adapter:4.6.0.0",
+      "androidExtra": [],
+      "mavenRepos": [],
+      "iosPod": "AppLovinMediationMolocoAdapter",
+      "iosVersion": "4.4.1.0",
+      "gma": false
+    }
+  ]
+}

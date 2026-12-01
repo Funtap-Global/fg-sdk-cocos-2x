@@ -1,0 +1,204 @@
+// fgsdk-deps.gradle — third-party deps mà fgsdk-release.aar CẦN nhưng KHÔNG gói kèm.
+// AAR chỉ chứa code SDK đã compile; deps dưới đây bên dùng phải tự khai để runtime kéo về.
+//
+// Cách dùng: wire-fgsdk-2x tự chèn vào build.gradle của module app (proj.android-studio/app) — không phải khai tay:
+//     dependencies {
+//         implementation fileTree(dir: 'libs', include: ['*.aar'], exclude: ['fgnative-lib-release.aar'])
+//     }
+//     ext.fgsdkAdsConfig = '<assets/resources/fg_ads_config.json của project, tương đối module app>'
+//     ext.fgsdkNativeAdvanceDir = '<fgsdk-modules/native-advance của project, tương đối module app>'
+//     ext.fgsdkMaxAdapters = '<fgsdk-modules/max-adapters.json của project, tương đối module app>'
+//     apply from: "fgsdk-deps.gradle"
+// fgnative-lib-release.aar phải LOẠI khỏi fileTree: file này tự thêm nó khi cần (khai 2 lần = trùng class lúc dex).
+//
+// Mạng quảng cáo tuỳ chọn (Phase 21): chỉ kèm thư viện của mạng có trong `providers.android`, đọc LÚC GRADLE CẤU HÌNH
+// → thư viện Maven theo providers ngay ở lần build kế; AAR fgnative (Native Advance, game cài riêng bằng FGSDK Setup vào
+// <project>/fgsdk-modules/native-advance/) thì wire chỉ chép vào app/libs khi có native VÀ đã cài (không thì gỡ) nên thêm
+// native / cài Native Advance phải chạy lại wire. Luật chung 3 engine (= wire-fgsdk-2x.ps1, wire-fgsdk-2x-ios.js):
+//   - tên trim + lowercase: max|applovin|applovin_max = MAX; admob|google_admob = AdMob; native|nativeadvance = native
+//   - thiếu ext.fgsdkAdsConfig / thiếu file / JSON hỏng / không có khối `providers` → kèm ĐỦ + cảnh báo (QD21.1:
+//     không để game bất ngờ mất ads)
+//   - có `providers` mà `android` thiếu / rỗng → không mạng nào (chỉ lõi)
+//   - native cần GMA + AAR fgnative + constraintlayout (QD21.3); providers quyết deps, AAR chỉ khi đã cài; UMP luôn kèm (QD21.6)
+// AdMob app id (meta-data APPLICATION_ID) do wire ghi vào AndroidManifest.xml → đổi admobAppId thì chạy lại wire.
+//
+// Version = master native/android/build.gradle.kts. Mỗi chuỗi group:artifact:version dưới đây phải giữ nguyên dạng
+// `implementation("…")` một dòng: sync-sdk --check và app Setup đọc bản ghim bằng regex.
+// Mỗi dep nằm dưới tiêu đề `// [fgsdk-group: core|max|gma|native]` (cùng nhóm bản Cocos 3.x) VÀ trong đúng `if` của nhóm đó:
+// app Setup + fg-build-info đọc tiêu đề, Gradle đọc `if` — sync-sdk --check bắt 2 thứ lệch nhau (dep lạc nhóm = kèm thừa/thiếu
+// thư viện mà không ai thấy).
+
+def fgsdkCfgPath = project.findProperty('fgsdkAdsConfig')?.toString()?.trim()
+def fgsdkCfg = fgsdkCfgPath ? file(fgsdkCfgPath) : null
+def fgsdkAds = { ->
+    def fullBundle = { String why -> [max: true, admob: true, nat: true, full: true, why: 'KEM DU vi ' + why] }
+    if (fgsdkCfg == null) return fullBundle('chua dat ext.fgsdkAdsConfig (chay lai wire-fgsdk-2x)')
+    if (!fgsdkCfg.isFile()) return fullBundle('khong thay ' + fgsdkCfgPath + ' (chua Fetch config?)')
+    def root = null
+    try {
+        String text = fgsdkCfg.getText('UTF-8')
+        if (text.startsWith('﻿')) text = text.substring(1)
+        root = new groovy.json.JsonSlurper().parseText(text)
+    } catch (Exception ignored) {
+        return fullBundle(fgsdkCfg.name + ' loi JSON')
+    }
+    if (!(root instanceof Map) || !(root.get('providers') instanceof Map)) return fullBundle(fgsdkCfg.name + ' khong co khoi providers')
+    def list = root.get('providers').get('android')
+    if (!(list instanceof List)) return [max: false, admob: false, nat: false, full: false, why: 'khong co providers.android']
+    def names = list.findAll { it instanceof String }.collect { it.trim().toLowerCase(Locale.ROOT) }
+    def has = { List keys -> names.any { keys.contains(it) } }
+    return [max: has(['max', 'applovin', 'applovin_max']), admob: has(['admob', 'google_admob']),
+            nat: has(['native', 'nativeadvance']), full: false, why: 'providers.android = [' + names.join(', ') + ']']
+}()
+def fgsdkGma = fgsdkAds.admob || fgsdkAds.nat
+// Native Advance (AAR fgnative) KHÔNG đi kèm gói SDK (Phase 24): game cài bằng FGSDK Setup vào
+// <project>/fgsdk-modules/native-advance/, wire chép sang app/libs khi providers.android có native. Chỉ dùng bản app/libs khi
+// thư mục cài còn AAR (gỡ Native Advance mà chưa chạy lại wire thì không kèm). ext.fgsdkNativeAdvanceDir do wire đặt; block
+// wire đời trước không có ⇒ không biết chỗ cài ⇒ theo app/libs như trước.
+def fgsdkNaDir = project.findProperty('fgsdkNativeAdvanceDir')?.toString()?.trim()
+def fgsdkNaInstalled = fgsdkNaDir ? file(fgsdkNaDir + '/fgnative-lib-release.aar').isFile() : null
+def fgsdkNativeAar = file('libs/fgnative-lib-release.aar')
+def fgsdkNativeOk = fgsdkNativeAar.isFile() && fgsdkNaInstalled != false
+
+// ── Adapter MAX (Phase 25) ──────────────────────────────────────────────────────────────────────────────────────────
+// Danh mục = fg-max-adapters.json CẠNH file này (wire chép từ fgsdk-native/tools, = bản ghim Unity). Game chọn ở
+// <project>/fgsdk-modules/max-adapters.json {"adapters": [id…]} (FGSDK Setup, mục Adapter MAX; ext.fgsdkMaxAdapters do wire đặt),
+// đọc mỗi lần Gradle cấu hình. Adapter chỉ vào app khi kèm MAX; có adapter mà không MAX ⇒ cảnh báo, bỏ qua. Adapter `gma`
+// (google / googleadmanager) kéo GMA ⇒ cổng APPLICATION_ID bên dưới tính như kèm GMA. Luật chung 3 engine.
+def fgsdkJsonOf = { File f -> String t = f.getText('UTF-8'); new groovy.json.JsonSlurper().parseText(t.startsWith('\uFEFF') ? t.substring(1) : t) }
+def fgsdkMaxAdapterSel = { ->
+    def out = [list: [], unknown: [], problem: null]
+    def selPath = project.findProperty('fgsdkMaxAdapters')?.toString()?.trim()
+    if (!selPath || !file(selPath).isFile()) return out
+    def catalog = []
+    try { catalog = fgsdkJsonOf(file('fg-max-adapters.json')).adapters ?: [] } catch (Exception e) {
+        out.problem = 'khong doc duoc app/fg-max-adapters.json (chay lai wire-fgsdk-2x.bat)'
+        return out
+    }
+    def j = null
+    try { j = fgsdkJsonOf(file(selPath)) } catch (Exception e) { out.problem = 'max-adapters.json loi JSON'; return out }
+    if (!(j instanceof Map) || !(j.adapters instanceof List)) { out.problem = 'max-adapters.json khong co mang "adapters"'; return out }
+    def want = j.adapters.findAll { it != null }.collect { String.valueOf(it).trim().toLowerCase(Locale.ROOT) }.findAll { it }
+    out.list = catalog.findAll { want.contains(it.id) }
+    out.unknown = want.findAll { w -> !catalog.any { it.id == w } }.unique()
+    return out
+}()
+def fgsdkAdapters = fgsdkAds.max ? fgsdkMaxAdapterSel.list : []
+def fgsdkAdapterGma = fgsdkAdapters.any { it.gma == true }
+if (fgsdkMaxAdapterSel.problem) logger.warn('[FGSDK] !! Adapter MAX: ' + fgsdkMaxAdapterSel.problem + ' -> khong kem adapter nao.')
+if (fgsdkMaxAdapterSel.unknown) logger.warn('[FGSDK] !! Adapter MAX: bo id la ' + fgsdkMaxAdapterSel.unknown.join(', '))
+if (fgsdkMaxAdapterSel.list && !fgsdkAds.max) {
+    logger.warn('[FGSDK] !! Co adapter MAX (' + fgsdkMaxAdapterSel.list*.id.join(', ') + ') nhung providers.android khong co max -> bo qua adapter.')
+} else if (fgsdkAdapters) {
+    logger.lifecycle('[FGSDK] Adapter MAX Android: ' + fgsdkAdapters.collect { it.id + ' ' + it.android.split(':')[2].replace('[', '').replace(']', '') }.join(', '))
+}
+// Repo maven riêng của adapter (Mintegral / Pangle / BidMachine) — khai ở module app (Cocos không khoá repo ở settings).
+fgsdkAdapters.collectMany { it.mavenRepos ?: [] }.unique().each { u -> repositories.maven { url u } }
+
+def fgsdkNets = []
+if (fgsdkAds.max) fgsdkNets << 'MAX'
+if (fgsdkAds.admob) fgsdkNets << 'AdMob'
+if (fgsdkAds.nat) fgsdkNets << 'native'
+def fgsdkNetLine = '[FGSDK] Mang quang cao Android: ' + (fgsdkNets ? fgsdkNets.join(' + ') : 'khong co (chi loi SDK)') + ' -- ' + fgsdkAds.why
+if (fgsdkAds.full) logger.warn(fgsdkNetLine.replace('[FGSDK] ', '[FGSDK] !! ') + '. Fetch config roi build lai de chi kem mang can dung.')
+else logger.lifecycle(fgsdkNetLine)
+
+// SDK đọc bản config chép trong APK (wire chép vào app/assets) — thư viện theo bản nguồn mà quên wire là 2 bên lệch nhau.
+def fgsdkApkCfg = file('assets/fg_ads_config.json')
+if (fgsdkCfg != null && fgsdkCfg.isFile() && (!fgsdkApkCfg.isFile() || !Arrays.equals(fgsdkApkCfg.bytes, fgsdkCfg.bytes))) {
+    logger.warn('[FGSDK] !! app/assets/fg_ads_config.json (ban trong APK) khac config nguon -> chay lai wire-fgsdk-2x.bat roi build lai.')
+}
+
+// GMA 25 tự khởi động (MobileAdsInitProvider) và crash NGAY lúc mở app nếu manifest thiếu APPLICATION_ID hợp lệ — chặn từ
+// lúc build (gặp khi thêm admob/native vào providers sau lần wire mà config chưa có app id). Chỉ tính meta-data ĐANG HOẠT ĐỘNG:
+// dòng AdMob cũ nằm trong <!-- --> không cứu được app. Giá trị hợp lệ:
+//   - app id `ca-app-pub-<số>~<số>`;
+//   - biến manifestPlaceholders `${TÊN}`: TÊN khai ở defaultConfig / flavor / buildType thì giá trị phải là app id; chưa khai
+//     ở đâu (đặt bằng variant API…) thì cho qua — AGP tự dừng lúc merge manifest nếu không ai cấp giá trị (lỗi build, không crash).
+// Còn lại (trống, chuỗi rác, `${…}` khai sai) → dừng build.
+def fgsdkAppIdRe = 'ca-app-pub-\\d+~\\d+'
+def fgsdkPlaceholderValues = { String key ->
+    def vals = []
+    def holders = []
+    try { holders << android.defaultConfig } catch (Throwable ignored) { }
+    try { holders.addAll(android.productFlavors) } catch (Throwable ignored) { }
+    try { holders.addAll(android.buildTypes) } catch (Throwable ignored) { }
+    holders.each { h ->
+        def m = null
+        try { m = h.manifestPlaceholders } catch (Throwable ignored) { }
+        if (m instanceof Map && m.containsKey(key)) vals << String.valueOf(m.get(key)).trim()
+    }
+    return vals
+}
+// → null = ổn; chuỗi = lý do chặn.
+def fgsdkAppIdProblem = { String xml ->
+    String active = xml.replaceAll('(?s)<!--.*?-->', '')
+    def tag = (active =~ '(?s)<meta-data\\b[^>]*?android:name\\s*=\\s*"com\\.google\\.android\\.gms\\.ads\\.APPLICATION_ID"[^>]*>')
+    if (!tag.find()) return 'chua co meta-data com.google.android.gms.ads.APPLICATION_ID (dong nam trong <!-- --> khong tinh)'
+    def v = (tag.group() =~ 'android:value\\s*=\\s*"([^"]*)"')
+    String value = v.find() ? v.group(1).trim() : ''
+    if (value ==~ fgsdkAppIdRe) return null
+    def ph = (value =~ '^\\$\\{([^}]+)\\}$')
+    if (ph.matches()) {
+        def bad = fgsdkPlaceholderValues(ph.group(1)).findAll { !(it ==~ fgsdkAppIdRe) }
+        return bad ? 'APPLICATION_ID = ' + value + ' nhung manifestPlaceholders ' + ph.group(1) + ' = ' + bad.join(' / ') +
+            ' khong phai app id AdMob (ca-app-pub-<so>~<so>)' : null
+    }
+    return 'APPLICATION_ID = "' + value + '" khong phai app id AdMob (ca-app-pub-<so>~<so>)'
+}
+if (fgsdkGma || fgsdkAdapterGma) {
+    def mf = null
+    try { mf = android.sourceSets.main.manifest.srcFile } catch (Throwable ignored) { }
+    if (!(mf instanceof File) || !mf.isFile()) mf = file('AndroidManifest.xml')
+    def why = mf.isFile() ? fgsdkAppIdProblem(mf.getText('UTF-8')) : null
+    if (why != null) {
+        throw new GradleException('[FGSDK] Kem GMA (AdMob/native/adapter MAX google) nhung ' + mf.name + ' ' + why + ' -> app se crash ngay luc mo. ' +
+            'Chay lai wire-fgsdk-2x.bat (ghi app id that tu config, config chua co thi ghi app id thu cua Google) hoac sua tay meta-data.')
+    }
+}
+// Thiếu AAR thì runtime SDK tự tắt native ⇒ build tiếp, chỉ cảnh báo.
+if (fgsdkAds.nat && !fgsdkNativeOk) {
+    if (fgsdkNaInstalled == false) {
+        logger.warn('[FGSDK] !! Config dung native nhung project chua cai Native Advance. Mo FGSDK Setup, muc Native Advance, bam Cai.')
+    } else {
+        logger.warn('[FGSDK] !! providers.android co native nhung thieu app/libs/fgnative-lib-release.aar -> native ads tat. Chay lai wire-fgsdk-2x.bat de gan lai SDK vao project Android.')
+    }
+}
+
+dependencies {
+    // [fgsdk-group: core] — luôn kèm. Transitive deps của AAR (AAR local KHÔNG mang theo → phải khai lại). kotlin-stdlib do wire thêm.
+    implementation("androidx.core:core-ktx:1.13.1")                             // :fgsdk dùng core-ktx
+    implementation("androidx.appcompat:appcompat:1.6.1")                        // Activity/context
+
+    implementation("com.google.code.gson:gson:2.11.0")                          // parse config JSON
+    implementation("com.google.android.ump:user-messaging-platform:4.0.0")      // consent §6 — = Unity 4.1.0; luôn kèm (QD21.6)
+    implementation("com.google.firebase:firebase-analytics:23.0.0")            // tracking §9 — = Unity 4.1.0 (ghim từng artifact, không BoM)
+    implementation("com.google.firebase:firebase-messaging:25.0.1")             // FCM uninstall token §9.4
+    implementation("com.google.firebase:firebase-config:23.0.1")               // RC §10
+    implementation("com.appsflyer:af-android-sdk:6.17.5")                       // §9.4 — = Unity; đi cặp connector bên dưới
+    implementation("com.android.installreferrer:installreferrer:2.1")           // §9.4 — AF đọc Play Install Referrer (= Unity)
+    implementation("com.appsflyer:purchase-connector:2.2.0")                    // §11 ROI360 — = Unity, Billing 8. KHÔNG 2.3.0: build cho AF 7.x → crash LogTag, mất af_purchase
+    implementation("com.android.billingclient:billing-ktx:8.3.0")              // IAP §11 — sync Unity IAP 5.2.1, tuân Play >=8.0.0
+
+    // Mạng quảng cáo — theo providers.android (khối trên). SDK tự tắt mạng thiếu thư viện (QD21.5), không crash.
+    if (fgsdkAds.max) {
+        // [fgsdk-group: max] — AppLovin MAX
+        implementation("com.applovin:applovin-sdk:13.6.0")                      // ads MAX §7 — = Unity 4.1.0
+    }
+    if (fgsdkGma) {
+        // [fgsdk-group: gma] — Google Mobile Ads (AdMob và/hoặc native)
+        implementation("com.google.android.gms:play-services-ads:25.0.0")       // AdMob §8 + native — = Unity 4.1.0, native ads cần ≥ 25
+    }
+    if (fgsdkAds.nat) {
+        // [fgsdk-group: native] — native ads (AAR fgnative)
+        implementation("androidx.constraintlayout:constraintlayout:2.2.1")    // layout của AAR native ads fgnative
+        if (fgsdkNativeOk) implementation(files(fgsdkNativeAar))                 // native ads (QD9), wire chép từ fgsdk-modules/native-advance
+    }
+    // Adapter MAX đã chọn (+ dep thêm) — chỉ khi kèm MAX (fgsdkAdapters rỗng nếu không).
+    fgsdkAdapters.collectMany { [it.android] + (it.androidExtra ?: []) }.unique().each { implementation(it) }
+}
+
+// ⚠️ Ngoài deps: cần
+//  - AndroidManifest meta-data com.google.android.gms.ads.APPLICATION_ID khi kèm GMA (wire ghi, xem trên)
+//  - google-services.json + plugin com.google.gms.google-services (nếu dùng Firebase qua Gradle)
+//  - minSdk >= 24
